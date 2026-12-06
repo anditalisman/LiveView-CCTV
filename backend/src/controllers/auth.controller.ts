@@ -1,10 +1,12 @@
 import { Request, Response } from "express";
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { env } from "../config/env";
 import { ApiError } from "../middleware/errorHandler";
+import { authenticateLdap, isLdapEnabled } from "../lib/ldapAuth";
 
 const loginSchema = z.object({
   username: z.string().min(1),
@@ -14,13 +16,56 @@ const loginSchema = z.object({
 export async function login(req: Request, res: Response) {
   const { username, password } = loginSchema.parse(req.body);
 
-  const user = await prisma.user.findUnique({ where: { username } });
-  if (!user || !user.isActive) {
-    throw new ApiError(401, "Username atau password salah");
+  let user = null;
+  if (isLdapEnabled()) {
+    let resLdap;
+    try {
+      resLdap = await authenticateLdap(username, password);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new ApiError(503, `Layanan LDAP tidak dapat dihubungi (${msg})`);
+    }
+    if (resLdap.ok) {
+      const existing = await prisma.user.findUnique({ where: { username: resLdap.username } });
+      if (existing) {
+        if (!existing.isActive) {
+          throw new ApiError(403, "Akun Anda dinonaktifkan di LiveView CCTV");
+        }
+        user =
+          existing.fullName !== resLdap.fullName || existing.role !== resLdap.role
+            ? await prisma.user.update({
+                where: { id: existing.id },
+                data: { fullName: resLdap.fullName, role: resLdap.role },
+              })
+            : existing;
+      } else {
+        const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
+        user = await prisma.user.create({
+          data: {
+            username: resLdap.username,
+            fullName: resLdap.fullName,
+            role: resLdap.role,
+            passwordHash,
+            isActive: true,
+          },
+        });
+      }
+    } else if (resLdap.reason === "no_access") {
+      throw new ApiError(403, "Akun LDAP Anda valid, tetapi tidak memiliki izin mengakses LiveView CCTV");
+    } else if (resLdap.reason === "not_found" || resLdap.reason === "disabled") {
+      const local = await prisma.user.findUnique({ where: { username } });
+      if (local && local.isActive && (await bcrypt.compare(password, local.passwordHash))) {
+        user = local;
+      }
+    }
+  } else {
+    const local = await prisma.user.findUnique({ where: { username } });
+    if (local && local.isActive && (await bcrypt.compare(password, local.passwordHash))) {
+      user = local;
+    }
   }
 
-  const valid = await bcrypt.compare(password, user.passwordHash);
-  if (!valid) {
+  if (!user) {
     throw new ApiError(401, "Username atau password salah");
   }
 
