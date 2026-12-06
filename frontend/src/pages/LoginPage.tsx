@@ -21,57 +21,97 @@ export default function LoginPage() {
       await login(username, password);
       const redirectTo = (location.state as { from?: string })?.from || "/";
       navigate(redirectTo, { replace: true });
-    } catch {
-      setError("Username atau password salah");
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(msg || "Username atau password salah");
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0b0e13] px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm bg-[#11161d] border border-gray-800 rounded-xl p-8 shadow-xl"
+    <main className="min-h-screen bg-[#0b0e13] text-white lg:grid lg:grid-cols-2">
+      <section
+        aria-label="LiveView CCTV"
+        className="flex flex-col justify-between gap-12 border-b border-gray-800 bg-[#11161d] px-6 py-8 sm:px-12 lg:min-h-screen lg:border-b-0 lg:border-r lg:px-16 lg:py-12 xl:px-24"
       >
-        <div className="text-center mb-6">
-          <div className="text-3xl mb-2">📹</div>
-          <h1 className="text-xl font-bold text-white">LiveView CCTV Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">Masuk untuk memantau kamera</p>
+        <div className="flex items-center gap-3 text-lg font-semibold tracking-tight">
+          <svg aria-hidden="true" className="h-7 w-7 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="6" width="12" height="12" rx="3" />
+            <path d="m15 10 6-3v10l-6-3" />
+          </svg>
+          LiveView <span className="font-normal text-gray-400">CCTV</span>
         </div>
 
-        {error && (
-          <div className="mb-4 text-sm text-red-400 bg-red-950/40 border border-red-900 rounded-md px-3 py-2">
-            {error}
+        <div className="max-w-lg lg:py-16">
+          <svg aria-hidden="true" className="mb-10 hidden h-28 w-28 text-gray-600 lg:block" viewBox="0 0 96 96" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 30V10h20M66 10h20v20M86 66v20H66M30 86H10V66" />
+            <rect x="25" y="32" width="32" height="32" rx="6" />
+            <path d="m57 42 16-8v28l-16-8" />
+          </svg>
+          <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+            LiveView CCTV<br />Dashboard
+          </h1>
+          <p className="mt-5 max-w-sm text-base leading-relaxed text-gray-400">
+            Masuk untuk memantau kamera.
+          </p>
+        </div>
+
+        <p className="hidden text-sm text-gray-400 lg:block">LiveView CCTV · Pemantauan kamera</p>
+      </section>
+
+      <section aria-labelledby="login-heading" className="flex items-center justify-center px-6 py-12 sm:px-12 lg:min-h-screen lg:py-16">
+        <div className="w-full max-w-sm">
+          <div className="mb-8">
+            <h2 id="login-heading" className="text-2xl font-semibold tracking-tight">Masuk</h2>
+            <p className="mt-2 text-sm leading-relaxed text-gray-400">Gunakan NIP atau username dan password Anda.</p>
           </div>
-        )}
 
-        <label className="block text-sm text-gray-400 mb-1">Username</label>
-        <input
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          className="w-full mb-4 rounded-md bg-[#0b0e13] border border-gray-700 px-3 py-2 text-white focus:outline-none focus:border-blue-500"
-          autoFocus
-          required
-        />
+          <form onSubmit={handleSubmit} aria-busy={submitting}>
+            {error && (
+              <div id="login-error" role="alert" className="mb-6 rounded-md border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-300">
+                {error}
+              </div>
+            )}
 
-        <label className="block text-sm text-gray-400 mb-1">Password</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full mb-6 rounded-md bg-[#0b0e13] border border-gray-700 px-3 py-2 text-white focus:outline-none focus:border-blue-500"
-          required
-        />
+            <div className="mb-5">
+              <label htmlFor="username" className="mb-2 block text-sm font-medium text-gray-300">NIP / Username</label>
+              <input
+                id="username"
+                name="username"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="min-h-12 w-full rounded-md border border-gray-700 bg-[#11161d] px-4 py-3 text-white caret-blue-400 outline-none transition-colors focus:border-blue-400 focus:ring-2 focus:ring-blue-400/30"
+                autoFocus
+                required
+              />
+            </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 transition"
-        >
-          {submitting ? "Memproses..." : "Masuk"}
-        </button>
-      </form>
-    </div>
+            <div className="mb-8">
+              <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-300">Password</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="min-h-12 w-full rounded-md border border-gray-700 bg-[#11161d] px-4 py-3 text-white caret-blue-400 outline-none transition-colors focus:border-blue-400 focus:ring-2 focus:ring-blue-400/30"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-12 w-full rounded-md bg-blue-600 px-4 py-3 font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400 disabled:cursor-wait disabled:opacity-60"
+            >
+              {submitting ? "Memproses..." : "Masuk"}
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
   );
 }
