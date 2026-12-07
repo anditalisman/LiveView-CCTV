@@ -55,15 +55,27 @@ export async function ensureStream(
     sourceOnDemandCloseAfter: closeAfter,
   };
 
-  // Coba tambah path baru; jika sudah ada (400/409), patch konfigurasinya.
-  const addRes = await mediamtxRequest("POST", `/v3/config/paths/add/${name}`, payload);
-  if (!addRes.ok) {
+  if (activePaths.has(name)) {
     const patchRes = await mediamtxRequest("PATCH", `/v3/config/paths/patch/${name}`, payload);
     if (!patchRes.ok) {
-      const text = await patchRes.text().catch(() => "");
-      throw new Error(
-        `Gagal mendaftarkan stream ${name} (${maskRtspUrl(rtspUrl)}) ke MediaMTX: HTTP ${patchRes.status} ${text}`
-      );
+      const addRes = await mediamtxRequest("POST", `/v3/config/paths/add/${name}`, payload);
+      if (!addRes.ok) {
+        const text = await addRes.text().catch(() => "");
+        throw new Error(
+          `Gagal mendaftarkan stream ${name} (${maskRtspUrl(rtspUrl)}) ke MediaMTX: HTTP ${addRes.status} ${text}`
+        );
+      }
+    }
+  } else {
+    const addRes = await mediamtxRequest("POST", `/v3/config/paths/add/${name}`, payload);
+    if (!addRes.ok) {
+      const patchRes = await mediamtxRequest("PATCH", `/v3/config/paths/patch/${name}`, payload);
+      if (!patchRes.ok) {
+        const text = await patchRes.text().catch(() => "");
+        throw new Error(
+          `Gagal mendaftarkan stream ${name} (${maskRtspUrl(rtspUrl)}) ke MediaMTX: HTTP ${patchRes.status} ${text}`
+        );
+      }
     }
   }
 
