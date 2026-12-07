@@ -13,17 +13,21 @@ function probeOnline(camera: Camera, device: Device): Promise<boolean> {
     const args = [
       "-v",
       "error",
+      "-probesize",
+      "500000",
+      "-analyzeduration",
+      "1000000",
       "-rtsp_transport",
       device.transport,
       "-stimeout", // "-timeout" implies RTSP listen mode on ffmpeg 4.x+, causing instant EADDRNOTAVAIL
-      "4000000",
+      "5000000",
       "-show_entries",
       "stream=codec_type",
       "-of",
       "csv=p=0",
       rtspUrl,
     ];
-    execFile(env.ffprobePath, args, { timeout: 6000 }, (error) => resolve(!error));
+    execFile(env.ffprobePath, args, { timeout: 8000 }, (error) => resolve(!error));
   });
 }
 
